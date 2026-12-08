@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vocabulary Flashcards</title>
+<meta name="claude:search" content="Vocabulary flashcard game in English. The front shows a dictionary definition, the student types the word (synonyms are accepted) and then writes a sentence using it. Light white and yellow design with easy, medium and hard words.">
+<style>
+:root{color-scheme:light;--bg:#fffdf3;--card:#fff;--y:#fff3b0;--y2:#ffe066;--y3:#f5c518;--ink:#4a4020;--soft:#8a7d4a;--ok:#2e8b57;--bad:#c0532d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:20px 14px}
+.app{width:100%;max-width:560px}
+h1{font-size:1.4rem;text-align:center;margin:0 0 4px}
+.sub{text-align:center;color:var(--soft);font-size:.9rem;margin-bottom:14px}
+.bar{height:10px;background:var(--y);border-radius:99px;overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;background:var(--y3);width:0;transition:width .4s}
+.meta{display:flex;justify-content:space-between;font-size:.85rem;color:var(--soft);margin-bottom:12px}
+.scene{perspective:1000px;height:230px;margin-bottom:14px}
+.card{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:20px;border:2px solid var(--y2);background:var(--card);box-shadow:0 6px 18px rgba(245,197,24,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+.back{transform:rotateY(180deg);background:var(--y)}
+.tag{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);margin-bottom:10px}
+.def{font-size:1.2rem;line-height:1.45}
+.word{font-size:2.2rem;font-weight:700}
+.syn{margin-top:8px;font-size:.85rem;color:var(--soft)}
+.panel{background:var(--card);border:2px solid var(--y);border-radius:16px;padding:16px}
+label{display:block;font-weight:600;margin-bottom:8px}
+input{width:100%;padding:12px 14px;font-size:1.05rem;border:2px solid var(--y2);border-radius:12px;background:#fffef8;color:var(--ink);outline:none}
+input:focus{border-color:var(--y3);box-shadow:0 0 0 3px var(--y)}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:12px;padding:11px 18px;background:var(--y3);color:#4a3a00}
+button:hover{background:#ffd23a}
+button.ghost{background:var(--y);color:var(--ink)}
+.msg{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:.95rem}
+.msg.ok{background:#e9f7ef;color:var(--ok)}
+.msg.bad{background:#fdece4;color:var(--bad)}
+.msg.info{background:var(--y);color:var(--ink)}
+.hide{display:none}
+.end{text-align:center}
+.big{font-size:3rem;font-weight:800}
+table{width:100%;border-collapse:collapse;margin-top:12px;text-align:left;font-size:.9rem}
+td{padding:6px 4px;border-top:1px solid var(--y)}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>📒 Vocabulary Flashcards</h1>
+  <div class="sub">Read the definition, type the word, then write a sentence.</div>
+  <div id="game">
+    <div class="bar"><i id="bar"></i></div>
+    <div class="meta"><span id="count"></span><span id="score"></span></div>
+    <div class="scene"><div class="card" id="card">
+      <div class="face"><div class="tag" id="lvl">Definition</div><div class="def" id="def"></div></div>
+      <div class="face back"><div class="tag">Word</div><div class="word" id="word"></div><div class="syn" id="syn"></div></div>
+    </div></div>
+    <div class="panel">
+      <div id="step1">
+        <label for="a1">What is the word?</label>
+        <input id="a1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type here...">
+        <div class="row"><button id="ok1">Check</button><button class="ghost" id="hint">Hint</button></div>
+      </div>
+      <div id="step2" class="hide">
+        <label for="a2" id="l2">Now write a sentence with the word:</label>
+        <input id="a2" autocomplete="off" spellcheck="false" placeholder="Write your sentence...">
+        <div class="row"><button id="ok2">Submit sentence</button></div>
+      </div>
+      <div id="msg" class="msg hide"></div>
+      <div class="row hide" id="nextRow"><button id="next">Next →</button></div>
+    </div>
+  </div>
+  <div id="end" class="panel end hide"></div>
+</div>
+<script>
+const CARDS=[
+{d:"A flat surface, usually supported by four legs, used for putting things on",w:"table",s:["desk"]},
+{d:"A written text that can be published in printed or electronic form",w:"book",s:["novel","ebook","e-book"]},
+{d:"Adjective: extremely good",w:"wonderful",s:["great","amazing","fantastic","marvelous","marvellous","excellent","terrific","awesome","brilliant"]},
+{d:"In stories for children, a creature like a little man with magical powers",w:"dwarf",s:["gnome","elf","goblin"]},
+{d:"A large organ in the body that cleans the blood and produces bile, or this organ from an animal used as meat",w:"liver",s:[]},
+{d:"Potatoes that have been boiled and crushed until they are smooth",w:"mashed potatoes",s:["mashed potato","mash","mashed"]},
+{d:"A main meal eaten in the evening",w:"supper",s:["dinner"]},
+{d:"A group of trees",w:"wood",s:["woods","forest"]},
+{d:"An area of land, together with a house and buildings, used for growing crops and/or keeping animals as a business",w:"farm",s:["ranch"]},
+{d:"To have a particular quality that others can notice with their noses",w:"smell",s:["stink","reek"]},
+{d:"(On) the day after today",w:"tomorrow",s:[]},
+{d:"A bird that lives by water and has webbed feet (feet with skin between the toes), a short neck, and a large beak",w:"duck",s:["mallard","drake"]},
+{l:"Easy",d:"An animal with four legs that people keep as a pet and that barks",w:"dog",s:["puppy"]},
+{l:"Easy",d:"The big yellow star that gives us light and heat during the day",w:"sun",s:[]},
+{l:"Easy",d:"A round, sweet fruit that is usually red or green and grows on trees",w:"apple",s:[]},
+{l:"Easy",d:"The coldest season of the year, between autumn and spring",w:"winter",s:[]},
+{l:"Medium",d:"A person whose job is to treat people who are ill or hurt",w:"doctor",s:["physician"]},
+{l:"Medium",d:"A building where you can borrow books",w:"library",s:[]},
+{l:"Medium",d:"A piece of clothing that covers the top part of the body, with sleeves and buttons",w:"shirt",s:["blouse"]},
+{l:"Medium",d:"To move quickly on foot, faster than walking",w:"run",s:["jog","sprint"]},
+{l:"Hard",d:"A person who lives next to you or very near you",w:"neighbor",s:["neighbour"]},
+{l:"Hard",d:"The ability to do something that is dangerous or difficult without showing fear",w:"courage",s:["bravery"]},
+{l:"Hard",d:"A strong feeling of wanting to know or learn about something",w:"curiosity",s:[]},
+{l:"Hard",d:"Extremely surprised",w:"astonished",s:["amazed","shocked","stunned"]},
+{l:"Hard",d:"The feeling of being very pleased and cheerful",w:"happiness",s:["joy","delight"]}
+];
+const $=id=>document.getElementById(id);
+const norm=t=>t.toLowerCase().replace(/[^a-z\s-]/g,"").replace(/\s+/g," ").trim();
+let i=0,pts=0,log=[],used="";
+function show(el,v=true){el.classList.toggle("hide",!v)}
+function msg(t,c){const m=$("msg");m.className="msg "+c;m.textContent=t}
+function setScore(){$("score").textContent="⭐ "+pts+" pts"}
+function load(){
+  const c=CARDS[i];
+  $("card").classList.remove("flip");
+  $("def").textContent=c.d;$("lvl").textContent="Definition"+(c.l?" · "+c.l:"");
+  $("word").textContent=c.w;
+  $("syn").textContent=c.s.length?"Accepted synonyms: "+c.s.join(", "):"";
+  $("count").textContent="Card "+(i+1)+" of "+CARDS.length;
+  setScore();
+  $("bar").style.width=(i/CARDS.length*100)+"%";
+  $("a1").value="";$("a2").value="";
+  show($("step1"));show($("step2"),false);show($("msg"),false);show($("nextRow"),false);
+  setTimeout(()=>$("a1").focus(),50);
+}
+function check1(){
+  const c=CARDS[i],a=norm($("a1").value);
+  if(!a)return;
+  const word=norm(c.w);
+  const okWord=a===word||(word==="mashed potatoes"&&a==="mashed potato");
+  const okSyn=c.s.map(norm).includes(a);
+  if(okWord||okSyn){
+    used=a;pts+=okWord?10:7;setScore();
+    $("card").classList.add("flip");
+    show($("step1"),false);show($("step2"));
+    msg(okWord?"✅ Correct! The word is “"+c.w+"”.":"✅ Nice! “"+a+"” is a valid synonym. The word on the card is “"+c.w+"”.","ok");
+    $("l2").textContent="Now write a sentence with “"+a+"”:";
+    $("a2").focus();
+  }else{
+    log.push({w:c.w,ok:false,s:""});
+    $("card").classList.add("flip");
+    show($("step1"),false);
+    msg("❌ Not this time. The word was “"+c.w+"”. On to the next one!","bad");
+    show($("nextRow"));$("next").focus();
+  }
+}
+function check2(){
+  const s=$("a2").value.trim();
+  const words=s.split(/\s+/).filter(Boolean);
+  const stem=used.split(" ")[0].replace(/(es|s)$/,"");
+  if(words.length<3){msg("Write a sentence with at least 3 words.","info");return}
+  if(!norm(s).includes(stem)){msg("Your sentence must include the word “"+used+"”. Try again!","info");return}
+  pts+=5;setScore();
+  log.push({w:CARDS[i].w,ok:true,s:s});
+  msg("🎉 Great sentence! +5 points.","ok");
+  show($("step2"),false);show($("nextRow"));$("next").focus();
+}
+function next(){i++;i<CARDS.length?load():finish()}
+function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
+function finish(){
+  show($("game"),false);show($("end"));
+  const hits=log.filter(x=>x.ok).length;
+  $("end").innerHTML='<div class="big">🏆 '+pts+' pts</div><p>You completed '+hits+' of '+CARDS.length+' cards with both the word and a sentence.</p><table>'+
+    log.map(x=>"<tr><td>"+(x.ok?"✅":"❌")+" <b>"+x.w+"</b></td><td>"+(x.ok?esc(x.s):"missed the word")+"</td></tr>").join("")+
+    '</table><div class="row" style="justify-content:center"><button id="again">Play again</button></div>';
+  $("again").onclick=()=>{i=0;pts=0;log=[];show($("end"),false);show($("game"));load()};
+}
+$("ok1").onclick=check1;$("ok2").onclick=check2;$("next").onclick=next;
+$("hint").onclick=()=>{const w=CARDS[i].w;msg("Hint: it starts with “"+w[0].toUpperCase()+"” and has "+w.replace(/ /g,"").length+" letters.","info")};
+$("a1").addEventListener("keydown",e=>{if(e.key==="Enter")check1()});
+$("a2").addEventListener("keydown",e=>{if(e.key==="Enter")check2()});
+load();
+</script>
+</body>
+</html>
